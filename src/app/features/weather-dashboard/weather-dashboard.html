@@ -1,0 +1,154 @@
+<div class="container mt-4">
+  <div class="row g-4">
+    <div class="col-lg-3">
+      <div class="card shadow-sm mb-4">
+        <div
+          class="card-header bg-primary text-white d-flex justify-content-between align-items-center"
+        >
+          <span>⭐ Favorites</span>
+          <div class="btn-group btn-group-sm" role="group">
+            <button
+              class="btn btn-light"
+              [class.active]="weatherService.units() === 'metric'"
+              (click)="weatherService.updateUnits('metric')"
+            >
+              °C
+            </button>
+            <button
+              class="btn btn-light"
+              [class.active]="weatherService.units() === 'imperial'"
+              (click)="weatherService.updateUnits('imperial')"
+            >
+              °F
+            </button>
+          </div>
+        </div>
+        <ul class="list-group list-group-flush">
+          @for (city of weatherService.favorites(); track city) {
+            <button
+              class="list-group-item list-group-item-action d-flex justify-content-between align-items-center"
+              (click)="search(city)"
+            >
+              {{ city }}
+              <span
+                class="text-danger"
+                (click)="$event.stopPropagation(); weatherService.toggleFavorite(city)"
+              >
+                <i class="bi bi-x-circle-fill"></i> ×
+              </span>
+            </button>
+          } @empty {
+            <li class="list-group-item text-muted small">No favorites yet</li>
+          }
+        </ul>
+      </div>
+    </div>
+
+    <div class="col-lg-9">
+      <div class="mb-4">
+        <div class="input-group has-validation">
+          <input
+            [formControl]="searchControl"
+            type="text"
+            class="form-control form-control-lg shadow-sm"
+            [class.is-invalid]="searchControl.invalid && searchControl.touched"
+            placeholder="Search city (e.g. London, Tokyo)..."
+            (keyup.enter)="search(searchControl.value)"
+          />
+          <button
+            class="btn btn-primary px-4"
+            (click)="search(searchControl.value)"
+            [disabled]="searchControl.invalid"
+          >
+            Search
+          </button>
+          @if (searchControl.invalid && searchControl.touched) {
+            <div class="invalid-feedback">Please enter at least 2 characters.</div>
+          }
+        </div>
+      </div>
+
+      @if (isLoading()) {
+        <app-loading-spinner [message]="'Consulting the clouds...'" [size]="4" />
+      }
+
+      @if (error()) {
+        <div class="alert alert-danger d-flex align-items-center shadow-sm" role="alert">
+          <i class="bi bi-exclamation-triangle-fill me-2"></i>
+          <div>City not found. Please check the spelling and try again.</div>
+        </div>
+      }
+
+      @if (weather(); as data) {
+        <div
+          class="card border-0 shadow-lg text-white mb-4 overflow-hidden"
+          [ngStyle]="{ background: getWeatherGradient(data.condition) }"
+        >
+          <div class="card-body p-4">
+            <div class="d-flex justify-content-between">
+              <div>
+                <h2 class="fw-bold mb-0">{{ data.city }}</h2>
+                <p class="opacity-75 mb-0">{{ today | date: 'EEEE, MMMM d' }}</p>
+              </div>
+              <button
+                class="btn btn-light btn-sm rounded-pill shadow-sm"
+                (click)="weatherService.toggleFavorite(data.city)"
+              >
+                {{ isFavorite(data.city) ? '❤️ Saved' : '🤍 Favorite' }}
+              </button>
+            </div>
+
+            <div class="row align-items-center my-4">
+              <div class="col-sm-6 text-center">
+                <img
+                  [src]="'https://openweathermap.org/img/wn/' + data.icon + '@4x.png'"
+                  [alt]="data.condition"
+                  style="filter: drop-shadow(2px 4px 6px rgba(0, 0, 0, 0.2))"
+                />
+              </div>
+              <div class="col-sm-6 text-center text-sm-start">
+                <h1 class="display-1 fw-bold mb-0">{{ data.temp }}°</h1>
+                <p class="fs-3 text-capitalize opacity-90">{{ data.condition }}</p>
+              </div>
+            </div>
+
+            <div class="row g-2 text-center bg-black bg-opacity-10 rounded p-3">
+              <div class="col-4">
+                <small class="d-block opacity-75">Wind</small>
+                <span class="fw-bold"
+                  >{{ data.windSpeed }}
+                  {{ weatherService.units() === 'metric' ? 'km/h' : 'mph' }}</span
+                >
+              </div>
+              <div class="col-4">
+                <small class="d-block opacity-75">Humidity</small>
+                <span class="fw-bold">{{ data.humidity }}%</span>
+              </div>
+              <div class="col-4">
+                <small class="d-block opacity-75">Feels Like</small>
+                <span class="fw-bold">{{ data.temp }}°</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <h4 class="fw-bold mb-3">5-Day Forecast</h4>
+        <div class="d-flex overflow-auto pb-3 gap-3">
+          @for (day of forecast(); track day.date) {
+            <div class="card flex-shrink-0 text-center shadow-sm border-0" style="min-width: 130px">
+              <div class="card-body py-3">
+                <p class="text-muted small fw-bold mb-1">{{ day.date | date: 'EEE' }}</p>
+                <img [src]="'https://openweathermap.org/img/wn/' + day.icon + '.png'" alt="icon" />
+                <div class="d-flex justify-content-center gap-2">
+                  <span class="fw-bold">{{ day.tempMax }}°</span>
+                  <span class="text-muted">{{ day.tempMin }}°</span>
+                </div>
+                <p class="small text-primary mb-0 mt-1 text-truncate">{{ day.condition }}</p>
+              </div>
+            </div>
+          }
+        </div>
+      }
+    </div>
+  </div>
+</div>
